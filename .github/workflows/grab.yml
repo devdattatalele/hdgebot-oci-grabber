@@ -1,0 +1,46 @@
+name: Grab Always-Free ARM instance
+
+on:
+  schedule:
+    # Every 5 minutes — GitHub Actions cron is best-effort, real cadence is 5–15 min
+    - cron: "*/5 * * * *"
+  workflow_dispatch:  # allow manual run from Actions tab
+
+jobs:
+  grab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OCI SDK
+        run: pip install --quiet oci
+
+      - name: Write API key from secret
+        run: |
+          echo "${{ secrets.OCI_API_KEY_PEM }}" > /tmp/oci_api_key.pem
+          chmod 600 /tmp/oci_api_key.pem
+          # Sanity check — fingerprint must match what's registered with the user.
+          openssl rsa -pubout -outform DER -in /tmp/oci_api_key.pem 2>/dev/null \
+            | openssl md5 -c | awk '{print "Computed fingerprint:", $NF}'
+
+      - name: Try to launch instance
+        env:
+          OCI_USER_OCID:           ${{ secrets.OCI_USER_OCID }}
+          OCI_TENANCY_OCID:        ${{ secrets.OCI_TENANCY_OCID }}
+          OCI_FINGERPRINT:         ${{ secrets.OCI_FINGERPRINT }}
+          OCI_REGION:              ${{ secrets.OCI_REGION }}
+          OCI_KEY_PATH:            /tmp/oci_api_key.pem
+          OCI_SUBNET_OCID:         ${{ secrets.OCI_SUBNET_OCID }}
+          OCI_IMAGE_OCID:          ${{ secrets.OCI_IMAGE_OCID }}
+          OCI_AVAILABILITY_DOMAIN: ${{ secrets.OCI_AVAILABILITY_DOMAIN }}
+          OCI_SSH_PUBLIC_KEY:      ${{ secrets.OCI_SSH_PUBLIC_KEY }}
+          OCI_DISPLAY_NAME:        hdgebot-api
+          OCI_OCPUS:               "4"
+          OCI_MEMORY_GB:           "24"
+        run: python3 grab_arm.py
