@@ -46,7 +46,7 @@ jobs:
           OCI_IMAGE_OCID:          ${{ secrets.OCI_IMAGE_OCID }}
           OCI_AVAILABILITY_DOMAIN: ${{ secrets.OCI_AVAILABILITY_DOMAIN }}
           OCI_SSH_PUBLIC_KEY:      ${{ secrets.OCI_SSH_PUBLIC_KEY }}
-          OCI_DISPLAY_NAME:        hdgebot-api
-          OCI_OCPUS:               "4"
-          OCI_MEMORY_GB:           "24"
+          OCI_DISPLAY_NAME:        hdgebot-api-2x
+          OCI_OCPUS:               "2"
+          OCI_MEMORY_GB:           "12"
         run: python3 grab_arm.py --loop --interval 90
